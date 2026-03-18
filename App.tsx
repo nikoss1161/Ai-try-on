@@ -401,6 +401,15 @@ Do not show any person, feet, or body parts. This is a product-only shot. The fi
       handleGenerateClick();
   };
 
+  const handleDeleteGeneratedImage = useCallback((index: number) => {
+    setGeneratedImages(prev => {
+      if (!prev) return null;
+      const newImages = [...prev];
+      newImages.splice(index, 1);
+      return newImages.length > 0 ? newImages : null;
+    });
+  }, []);
+
   const handleAssignAllImages = () => {
     if (generatedImages && generatedImages.length > 0) {
         const isInsideIframe = window.self !== window.top;
@@ -566,6 +575,7 @@ Do not show any person, feet, or body parts. This is a product-only shot. The fi
               error={error} 
               onRetry={handleRetry}
               onAssignAllImages={handleAssignAllImages}
+              onDeleteImage={handleDeleteGeneratedImage}
             />
           </div>
         </div>

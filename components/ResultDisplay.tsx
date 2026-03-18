@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Spinner } from './Spinner';
-import { DownloadIcon, RefreshIcon, CollectionIcon, ZoomInIcon, ZoomOutIcon, ResetZoomIcon, ZipIcon } from './IconComponents';
+import { DownloadIcon, RefreshIcon, CollectionIcon, ZoomInIcon, ZoomOutIcon, ResetZoomIcon, ZipIcon, TrashIcon } from './IconComponents';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 
@@ -10,12 +10,13 @@ interface ResultDisplayProps {
   error: string | null;
   onRetry: () => void;
   onAssignAllImages: () => void;
+  onDeleteImage: (index: number) => void;
 }
 
 const MAX_SCALE = 5;
 const MIN_SCALE = 1;
 
-export const ResultDisplay: React.FC<ResultDisplayProps> = ({ imageUrls, loading, error, onRetry, onAssignAllImages }) => {
+export const ResultDisplay: React.FC<ResultDisplayProps> = ({ imageUrls, loading, error, onRetry, onAssignAllImages, onDeleteImage }) => {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [scale, setScale] = useState(MIN_SCALE);
   const [position, setPosition] = useState({ x: 0, y: 0 });
@@ -33,6 +34,13 @@ export const ResultDisplay: React.FC<ResultDisplayProps> = ({ imageUrls, loading
     setPosition({ x: 0, y: 0 });
     setSelectedIndex(0);
   }, [imageUrls, loading]);
+
+  useEffect(() => {
+    // Adjust selectedIndex if it's out of bounds after deletion
+    if (imageUrls && selectedIndex >= imageUrls.length) {
+      setSelectedIndex(Math.max(0, imageUrls.length - 1));
+    }
+  }, [imageUrls, selectedIndex]);
 
   useEffect(() => {
     // Scroll the selected thumbnail into view if the container exists
@@ -253,17 +261,28 @@ export const ResultDisplay: React.FC<ResultDisplayProps> = ({ imageUrls, loading
         <div className="mt-3">
           <div ref={thumbnailsContainerRef} className="flex space-x-2 overflow-x-auto p-1 -mx-1">
             {imageUrls.map((url, index) => (
-              <button
-                key={index}
-                onClick={() => setSelectedIndex(index)}
-                type="button"
-                aria-pressed={index === selectedIndex}
-                className={`relative flex-shrink-0 h-16 w-16 rounded-md overflow-hidden border-2 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 ${
-                  index === selectedIndex ? 'border-indigo-500' : 'border-transparent hover:border-indigo-400'
-                }`}
-              >
-                <img src={url} alt={`Thumbnail ${index + 1}`} className="object-cover h-full w-full" />
-              </button>
+              <div key={index} className="relative flex-shrink-0">
+                <button
+                  onClick={() => setSelectedIndex(index)}
+                  type="button"
+                  aria-pressed={index === selectedIndex}
+                  className={`relative h-16 w-16 rounded-md overflow-hidden border-2 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 ${
+                    index === selectedIndex ? 'border-indigo-500' : 'border-transparent hover:border-indigo-400'
+                  }`}
+                >
+                  <img src={url} alt={`Thumbnail ${index + 1}`} className="object-cover h-full w-full" />
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDeleteImage(index);
+                  }}
+                  className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full p-0.5 shadow-md hover:bg-red-600 transition-colors focus:outline-none focus:ring-2 focus:ring-red-400"
+                  aria-label={`Delete image ${index + 1}`}
+                >
+                  <TrashIcon className="h-3 w-3" />
+                </button>
+              </div>
             ))}
           </div>
         </div>
